@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Tasks | Premium Todo Experience</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+<body>
+    <div>
+        <header>
+            <h1>Elite Tasks</h1>
+            <p>Craft your day with precision</p>
+        </header>
+
+        <div>
+            <form id="addForm">
+                <div>
+                    <label for="task">Task Description</label>
+                    <input type="text" id="task" name="task" placeholder="What needs to be done?" required>
+                </div>
+                <div>
+                    <label for="deadline">Deadline</label>
+                    <input type="datetime-local" id="deadline" name="deadline" required>
+                </div>
+                <button type="submit">
+                    Add Task
+                </button>
+            </form>
+        </div>
+
+        <div id="todoList">
+            <!-- Todos will be injected here -->
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal">
+        <div>
+            <div>
+                <h2>Edit Task</h2>
+            </div>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div>
+                    <label for="editTask">Task Description</label>
+                    <input type="text" id="editTask" required>
+                </div>
+                <div>
+                    <label for="editDeadline">Deadline</label>
+                    <input type="datetime-local" id="editDeadline" required>
+                </div>
+                <div>
+                    <button type="button" onclick="closeModal()">Cancel</button>
+                    <button type="submit">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const todoList = document.getElementById('todoList');
+        const addForm = document.getElementById('addForm');
+        const editModal = document.getElementById('editModal');
+        const editForm = document.getElementById('editForm');
+
+        // Initial Load
+        fetchTodos();
+
+        async function fetchTodos() {
+            const response = await fetch('/todos');
+            const todos = await response.json();
+            renderTodos(todos);
+        }
+
+        function renderTodos(todos) {
+            if (todos.length === 0) {
+                todoList.innerHTML = '<div class="empty-state">No tasks yet. Start by adding one above.</div>';
+                return;
+            }
+
+            todoList.innerHTML = '';
+            todos.forEach((todo, index) => {
+                const deadline = new Date(todo.deadline).toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                const div = document.createElement('div');
+                div.id = `todo-${todo._id}`;
+                div.innerHTML = `
+                    <div>
+                        <div>${todo.task}</div>
+                        <div>
+                            <span>
+                                Deadline: ${deadline}
+                            </span>
+                            <span>
+                                Status: ${todo.isCompleted ? 'Completed' : 'Pending'}
+                            </span>
+                        </div>
+                    </div>
+                    <div>
+                        ${!todo.isCompleted ? `
+                            <button onclick="markDone('${todo._id}')">Mark Done</button>
+                        ` : ''}
+                        <button onclick="openEditModal('${todo._id}', '${todo.task.replace(/'/g, "\\'")}', '${todo.deadline.split('.')[0]}')">Edit</button>
+                        <button onclick="deleteTodo('${todo._id}')">Delete</button>
+                    </div>
+                `;
+                todoList.appendChild(div);
+                
+                // GSAP Entrance
+                gsap.from(div, {
+                    x: -30,
+                    opacity: 0,
+                    duration: 0.5,
+                    delay: index * 0.1,
+                    ease: "power2.out"
+                });
+            });
+        }
+
+        // Add Todo
+        addForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const formData = new FormData(addForm);
+            const data = Object.fromEntries(formData);
+
+            const response = await fetch('/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                addForm.reset();
+                fetchTodos();
+            }
+        };
+
+        // Mark Done
+        async function markDone(id) {
+            const response = await fetch('/markdone', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            if (response.ok) {
+                const el = document.getElementById(`todo-${id}`);
+                gsap.to(el, { scale: 1.02, duration: 0.2, yoyo: true, repeat: 1 });
+                fetchTodos();
+            }
+        }
+
+        // Delete
+        async function deleteTodo(id) {
+            const el = document.getElementById(`todo-${id}`);
+            await gsap.to(el, { x: 100, opacity: 0, duration: 0.4, ease: "power2.in" });
+            
+            const response = await fetch('/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            if (response.ok) fetchTodos();
+        }
+
+        // Edit
+        function openEditModal(id, task, deadline) {
+            document.getElementById('editId').value = id;
+            document.getElementById('editTask').value = task;
+            // Format deadline for input
+            const date = new Date(deadline);
+            const formatted = date.toISOString().slice(0, 16);
+            document.getElementById('editDeadline').value = formatted;
+
+            editModal.style.display = 'flex';
+            gsap.to(editModal, { opacity: 1, duration: 0.3 });
+        }
+
+        function closeModal() {
+            gsap.to(editModal, { 
+                opacity: 0, 
+                duration: 0.3, 
+                onComplete: () => editModal.style.display = 'none' 
+            });
+        }
+
+        editForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const task = document.getElementById('editTask').value;
+            const deadline = document.getElementById('editDeadline').value;
+
+            const response = await fetch('/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, task, deadline })
+            });
+
+            if (response.ok) {
+                closeModal();
+                fetchTodos();
+            }
+        };
+
+        // GSAP Header Animation
+        gsap.from("h1", { y: -50, opacity: 0, duration: 1, ease: "power4.out" });
+
+    </script>
+</body>
+</html>

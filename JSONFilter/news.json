@@ -1,0 +1,21 @@
+
+[
+  {
+    "id": 1,
+    "title": "AI is Growing Fast",
+    "content": "Artificial Intelligence is changing industries.",
+    "tag": "technology"
+  },
+  {
+    "id": 2,
+    "title": "India Wins Match",
+    "content": "India defeated Australia by 5 wickets.",
+    "tag": "sports"
+  },
+  {
+    "id": 3,
+    "title": "New Smartphone Launch",
+    "content": "A new flagship phone was launched today.",
+    "tag": "technology"
+  }
+]

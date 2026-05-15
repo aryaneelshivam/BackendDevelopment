@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium CRUD App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --primary: #6366f1;
+            --accent: #8b5cf6;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 2rem; min-height: 100vh; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { font-weight: 800; font-size: 2.5rem; margin-bottom: 2rem; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-fill-color: transparent; color: transparent; }
+        
+        .card { background: var(--card); border-radius: 1rem; padding: 1.5rem; margin-bottom: 2rem; border: 1px solid rgba(255,255,255,0.1); }
+        form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 1rem; }
+        input { background: #0f172a; border: 1px solid #334155; padding: 0.75rem; border-radius: 0.5rem; color: white; }
+        button { background: var(--primary); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 0.5rem; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        button:hover { background: var(--accent); transform: translateY(-2px); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th { text-align: left; color: var(--text-dim); padding: 1rem; border-bottom: 1px solid #334155; }
+        td { padding: 1rem; border-bottom: 1px solid #334155; }
+        .actions { display: flex; gap: 0.5rem; }
+        .btn-delete { background: #ef4444; }
+        .btn-delete:hover { background: #dc2626; }
+        .btn-edit { background: #334155; }
+
+        /* Modal for editing */
+        #editModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+        .modal-content { background: var(--card); padding: 2rem; border-radius: 1rem; width: 400px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Topic Manager</h1>
+        
+        <!-- Create Form -->
+        <div class="card">
+            <h3 style="margin-bottom: 1rem;">Add New Topic</h3>
+            <form action="/items" method="POST">
+                <input type="text" name="name" placeholder="Topic Name" required>
+                <input type="text" name="category" placeholder="Category" required>
+                <button type="submit">Add Item</button>
+            </form>
+        </div>
+
+        <!-- Read (Table) -->
+        <div class="card">
+            <table id="itemTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="itemList">
+                    <!-- Data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 1rem;">Edit Item</h3>
+            <form action="/items/update" method="POST" style="grid-template-columns: 1fr;">
+                <input type="hidden" name="id" id="editId">
+                <input type="text" name="name" id="editName" required>
+                <input type="text" name="category" id="editCategory" required>
+                <button type="submit">Update Item</button>
+                <button type="button" onclick="closeModal()" style="background: transparent; color: var(--text-dim);">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        async function loadItems() {
+            const res = await fetch('/api/items');
+            const items = await res.json();
+            const list = document.getElementById('itemList');
+            list.innerHTML = items.map(item => `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>${item.category}</td>
+                    <td class="actions">
+                        <button class="btn-edit" onclick="openEdit(${item.id}, '${item.name}', '${item.category}')">Edit</button>
+                        <button class="btn-delete" onclick="location.href='/items/delete/${item.id}'">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openEdit(id, name, category) {
+            document.getElementById('editId').value = id;
+            document.getElementById('editName').value = name;
+            document.getElementById('editCategory').value = category;
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        loadItems();
+    </script>
+</body>
+</html>

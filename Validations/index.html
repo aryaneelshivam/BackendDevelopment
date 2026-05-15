@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Validation Form</title>
+    <style>
+        .error { color: red; margin-bottom: 10px; }
+        .success { color: green; margin-bottom: 10px; }
+        .form-group { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <h2>Register</h2>
+    <div id="error-msg" class="error"></div>
+    <div id="success-msg" class="success"></div>
+
+    <form id="regForm">
+        <div class="form-group">
+            <label>Full Name</label><br>
+            <input type="text" name="name">
+        </div>
+        <div class="form-group">
+            <label>Email</label><br>
+            <input type="email" name="email">
+        </div>
+        <div class="form-group">
+            <label>Password</label><br>
+            <input type="password" name="password">
+        </div>
+        <div class="form-group">
+            <label>Mobile Number</label><br>
+            <input type="text" name="mobile">
+        </div>
+        <button type="submit">Submit</button>
+    </form>
+
+    <script>
+        const form = document.getElementById('regForm');
+        const errorDiv = document.getElementById('error-msg');
+        const successDiv = document.getElementById('success-msg');
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            errorDiv.innerHTML = '';
+            successDiv.innerHTML = '';
+
+            const data = Object.fromEntries(new FormData(form).entries());
+
+            const response = await fetch('/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                successDiv.textContent = result.message;
+                form.reset();
+            } else {
+                errorDiv.innerHTML = result.errors.join('<br>');
+            }
+        };
+    </script>
+
+</body>
+</html>

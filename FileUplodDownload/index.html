@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>File Upload & Download</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .section { margin-bottom: 30px; border: 1px solid #ccc; padding: 15px; border-radius: 5px; }
+        ul { list-style: none; padding: 0; }
+        li { margin-bottom: 10px; background: #f9f9f9; padding: 10px; border-radius: 4px; }
+        a { margin-right: 15px; text-decoration: none; color: #007bff; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <h1>File Management Demo</h1>
+
+    <!-- Upload Section -->
+    <div class="section">
+        <h3>Upload a File</h3>
+        <form action="/upload" method="POST" enctype="multipart/form-data">
+            <input type="file" name="myFile" required>
+            <button type="submit">Upload</button>
+        </form>
+    </div>
+
+    <!-- Files Section -->
+    <div class="section">
+        <h3>Available Files</h3>
+        <div id="fileList">Loading files...</div>
+    </div>
+
+    <script>
+        async function loadFiles() {
+            const res = await fetch('/files');
+            const files = await res.json();
+            const container = document.getElementById('fileList');
+            
+            if (files.length === 0) {
+                container.innerHTML = 'No files uploaded yet.';
+                return;
+            }
+
+            let html = '<ul>';
+            files.forEach(file => {
+                html += `
+                    <li>
+                        <strong>${file}</strong><br>
+                        <a href="/view/${file}" target="_blank">View (sendFile)</a>
+                        <a href="/download/${file}">Download (download)</a>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+            container.innerHTML = html;
+        }
+
+        loadFiles();
+    </script>
+
+</body>
+</html>
